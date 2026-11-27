@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>جسی، دستیار صوتی فارسی</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f1fb;--ink:#1d1840;--mute:#6b6791;--card:#fff;--line:#dcd8f0;--orb1:#6c5ce7;--orb2:#00c2a8;--ok:#0a8f7a;--warn:#c0392b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#13112b;--ink:#efecff;--mute:#9a96c4;--card:#1e1b3f;--line:#322e63;--orb1:#8b7dff;--orb2:#2de0c4;--ok:#2de0c4;--warn:#ff7b6b}}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Vazirmatn',Tahoma,sans-serif;line-height:1.7}
+main{max-width:520px;margin:0 auto;padding:20px 18px 40px}
+h1{font-size:2rem;font-weight:800;margin:6px 0 0;text-align:center}
+.sub{text-align:center;color:var(--mute);margin:0 0 18px;font-size:.95rem}
+.stage{display:flex;flex-direction:column;align-items:center;gap:14px;margin:10px 0 18px}
+#orb{width:150px;height:150px;border-radius:50%;border:0;cursor:pointer;color:#fff;font:800 1.1rem 'Vazirmatn',Tahoma,sans-serif;
+background:radial-gradient(circle at 35% 30%,var(--orb2),var(--orb1) 70%);box-shadow:0 0 0 0 var(--orb1);transition:transform .2s}
+#orb:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+#orb.wait{filter:saturate(.6) brightness(.9)}
+#orb.live{animation:breathe 2.6s ease-in-out infinite}
+#orb.hear{animation:pulse 1s ease-out infinite;transform:scale(1.07)}
+@keyframes breathe{50%{transform:scale(1.04)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 var(--orb2)}100%{box-shadow:0 0 0 34px transparent}}
+@media (prefers-reduced-motion:reduce){#orb.live,#orb.hear{animation:none}}
+#status{font-weight:600;min-height:1.7em;text-align:center}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.box small{color:var(--mute);display:block}
+#heard,#reply{min-height:1.6em;margin:0;font-size:1.05rem}
+#reply{font-weight:600;color:var(--ok)}
+.err{color:var(--warn)!important}
+form.cmd{display:flex;gap:8px;margin:12px 0}
+input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-width:0}
+button.b{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 14px;background:var(--orb1);color:#fff;cursor:pointer;white-space:nowrap}
+button.g{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 0}
+.chip{font:inherit;font-size:.9rem;background:transparent;color:var(--ink);border:1px dashed var(--line);border-radius:20px;padding:4px 12px;cursor:pointer}
+h2{font-size:1.1rem;margin:22px 0 4px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row span{overflow-wrap:anywhere}
+.row .n{direction:ltr;color:var(--mute);font-size:.9rem}
+.grid{display:grid;gap:8px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+  <h1>جسی</h1>
+  <p class="sub">بگو «جسی» و بعدش دستورت رو بده</p>
+
+  <div class="stage">
+    <button id="orb" class="wait" type="button">شروع</button>
+    <div id="status" role="status" aria-live="polite">برای فعال شدن یک بار روی دکمه بزن</div>
+  </div>
+
+  <div class="box"><small>شنیدم</small><p id="heard"></p></div>
+  <div class="box"><small>جسی</small><p id="reply"></p><div id="pick" class="pick"></div></div>
+
+  <form class="cmd" id="typed">
+    <input id="typedIn" placeholder="یا دستور را تایپ کن" autocomplete="off">
+    <button class="b" type="submit">اجرا</button>
+  </form>
+  <div class="chips" id="chips"></div>
+
+  <h2>مخاطبین جسی</h2>
+  <p class="sub" style="text-align:right;margin-bottom:8px">هر مخاطب می‌تواند اسم فارسی و اسم انگلیسی داشته باشد. جسی هر دو را می‌شناسد.</p>
+  <div class="box" id="list"></div>
+  <div class="box grid">
+    <input id="cName" placeholder="اسم فارسی (مثلاً طاها)">
+    <input id="cAlias" placeholder="اسم انگلیسی (مثلاً TAHA)" dir="ltr" style="text-align:left">
+    <input id="cNum" placeholder="شماره" inputmode="tel" dir="ltr" style="text-align:left">
+    <div style="display:flex;gap:8px"><button class="b" id="add" type="button">افزودن</button>
+    <button class="b g" id="imp" type="button">وارد کردن از مخاطبین گوشی</button></div>
+  </div>
+</main>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var KEY='jessie-contacts';
+var contacts=[];
+try{contacts=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){contacts=[]}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(contacts))}catch(e){}}
+
+/* ---------- نرمال‌سازی و تطبیق اسم ---------- */
+var FA='۰۱۲۳۴۵۶۷۸۹',AR='٠١٢٣٤٥٦٧٨٩';
+function norm(s){
+  return String(s||'').replace(/[۰-۹]/g,function(d){return FA.indexOf(d)}).replace(/[٠-٩]/g,function(d){return AR.indexOf(d)})
+   .replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\u200f\u064b-\u0652ـ]/g,'').replace(/[.,!؟?،]/g,' ')
+   .replace(/\s+/g,' ').trim().toLowerCase();
+}
+var MAP={'ا':'a','آ':'a','أ':'a','ب':'b','پ':'p','ت':'t','ث':'s','ج':'j','چ':'ch','ح':'h','خ':'kh','د':'d','ذ':'z','ر':'r','ز':'z','ژ':'zh','س':'s','ش':'sh','ص':'s','ض':'z','ط':'t','ظ':'z','ع':'a','غ':'gh','ف':'f','ق':'gh','ک':'k','گ':'g','ل':'l','م':'m','ن':'n','و':'v','ه':'h','ی':'y','ئ':'y','ؤ':'v','ة':'h'};
+function latin(s){
+  s=norm(s);var o='';
+  for(var i=0;i<s.length;i++){var c=s[i];o+=MAP[c]!==undefined?MAP[c]:c}
+  return o.replace(/ph/g,'f').replace(/w/g,'v').replace(/[ou]/g,'v').replace(/[ei]/g,'y').replace(/(.)\1+/g,'$1').replace(/[^a-z0-9 ]/g,'');
+}
+function skel(s){return latin(s).replace(/[aey]/g,'').replace(/\s/g,'')}
+function lev(a,b){
+  var m=a.length,n=b.length,d=[],i,j;if(!m||!n)return Math.max(m,n);
+  for(i=0;i<=m;i++){d[i]=[i]}for(j=1;j<=n;j++){d[0][j]=j}
+  for(i=1;i<=m;i++)for(j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return d[m][n];
+}
+function sim(a,b){if(!a||!b)return 0;return 1-lev(a,b)/Math.max(a.length,b.length)}
+function score(q,names){
+  var best=0,ql=latin(q),qs=skel(q);
+  names.forEach(function(nm){
+    if(!nm)return;
+    var s1=sim(norm(q),norm(nm)),s2=sim(ql,latin(nm)),s3=sim(qs,skel(nm))*0.9;
+    best=Math.max(best,s1,s2,s3);
+    if(norm(nm).indexOf(norm(q))>-1&&norm(q).length>1)best=Math.max(best,.9);
+  });
+  return best;
+}
+function findContacts(q){
+  var r=contacts.map(function(c){return{c:c,s:score(q,[c.name,c.alias])}}).filter(function(x){return x.s>=.62});
+  r.sort(function(a,b){return b.s-a.s});return r;
+}
+
+/* ---------- گفتار ---------- */
+var speaking=false;
+function say(t,isErr){
+  $('reply').textContent=t;$('reply').classList.toggle('err',!!isErr);
+  if(!('speechSynthesis' in window))return;
+  try{
+    speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(t);u.lang='fa-IR';
+    var v=speechSynthesis.getVoices().filter(function(x){return /^fa/i.test(x.lang)})[0];if(v)u.voice=v;
+    speaking=true;u.onend=u.onerror=function(){speaking=false};
+    speechSynthesis.speak(u);
+  }catch(e){speaking=false}
+}
+
+/* ---------- دستورها ---------- */
+var SITES={'یوتیوب':'https://www.youtube.com','گوگل':'https://www.google.com','اینستاگرام':'https://www.instagram.com','تلگرام':'https://web.telegram.org','واتساپ':'https://web.whatsapp.com','دیجی کالا':'https://www.digikala.com','دیجیکالا':'https://www.digikala.com','نقشه':'https://maps.google.com','جیمیل':'https://mail.google.com','ویکی پدیا':'https://fa.wikipedia.org','آپارات':'https://www.aparat.com','اسنپ':'https://app.snapp.taxi'};
+var WORDS={'یک':1,'دو':2,'سه':3,'چهار':4,'پنج':5,'شش':6,'شیش':6,'هفت':7,'هشت':8,'نه':9,'ده':10,'پانزده':15,'بیست':20,'سی':30,'چهل':40,'پنجاه':50,'شصت':60};
+function num(s){var m=s.match(/\d+/);if(m)return +m[0];var k=s.split(' ');for(var i=0;i<k.length;i++)if(WORDS[k[i]])return WORDS[k[i]];return 0}
+function fa(n){return String(n).replace(/\d/g,function(d){return FA[d]})}
+
+function callTo(c){
+  say('دارم به '+c.name+' زنگ می‌زنم');
+  setTimeout(function(){location.href='tel:'+c.number.replace(/[^\d+]/g,'')},900);
+}
+function chooser(list,verb){
+  var p=$('pick');p.innerHTML='';
+  list.slice(0,4).forEach(function(x){
+    var b=document.createElement('button');b.className='b g';b.type='button';b.textContent=x.c.name+(x.c.alias?' ('+x.c.alias+')':'');
+    b.onclick=function(){p.innerHTML='';verb(x.c)};p.appendChild(b);
+  });
+}
+function run(text){
+  var t=norm(text);$('heard').textContent=text;$('pick').innerHTML='';
+  var m;
+  if((m=t.match(/(?:زنگ بزن|زنگ بزنی|تماس بگیر|تماس بگیری|شماره بگیر|call)\s*(?:به|با|برای)?\s*(.+)/))){
+    var q=m[1].trim();
+    if(!contacts.length){say('هنوز مخاطبی ذخیره نکردی. پایین صفحه مخاطب اضافه کن.',true);return}
+    var r=findContacts(q);
+    if(!r.length){say('مخاطبی شبیه «'+q+'» پیدا نکردم',true);return}
+    if(r.length>1&&r[0].s-r[1].s<.08&&r[0].s<.95){say('کدوم یکی؟');chooser(r,callTo);return}
+    callTo(r[0].c);return;
+  }
+  if((m=t.match(/(?:پیام بده به|پیامک بزن به|اس ام اس بزن به|sms)\s*(.+)/))){
+    var r2=findContacts(m[1].trim());
+    if(!r2.length){say('مخاطب را پیدا نکردم',true);return}
+    say('پیام برای '+r2[0].c.name+' باز شد');
+    setTimeout(function(){location.href='sms:'+r2[0].c.number.replace(/[^\d+]/g,'')},900);return;
+  }
+  if(/ساعت\s*(چنده|چند است|چند)/.test(t)||t==='ساعت'){
+    var d=new Date();say('ساعت '+d.toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})+' است');return;
+  }
+  if(/(تاریخ|امروز چندمه|امروز چنده|چندمه)/.test(t)){
+    say('امروز '+new Date().toLocaleDateString('fa-IR',{weekday:'long',year:'numeric',month:'long',day:'numeric'})+' است');return;
+  }
+  if((m=t.match(/تایمر\s*(.+?)\s*(دقیقه|ثانیه|ساعت)/))||(m=t.match(/(.+?)\s*(دقیقه|ثانیه|ساعت)\s*تایمر/))){
+    var n=num(m[1]);if(!n){say('مدت تایمر را نفهمیدم',true);return}
+    var ms=n*1000*(m[2]==='دقیقه'?60:m[2]==='ساعت'?3600:1);
+    say('تایمر '+fa(n)+' '+m[2]+' شروع شد');
+    setTimeout(function(){say('تایمر '+fa(n)+' '+m[2]+' تمام شد');try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(e){}},ms);return;
+  }
+  if((m=t.match(/(?:جستجو کن|سرچ کن|جست و جو کن|جستجو|سرچ)\s*(?:کن)?\s*(.+)/))){
+    say('دارم «'+m[1]+'» را جستجو می‌کنم');
+    setTimeout(function(){location.href='https://www.google.com/search?q='+encodeURIComponent(m[1])},900);return;
+  }
+  if((m=t.match(/(?:باز کن|بازکن|برو به|برو|اجرا کن)\s*(.+)/))||(m=t.match(/(.+?)\s*(?:رو|را)?\s*باز کن/))){
+    var k=m[1].replace(/\s*(رو|را)$/,'').trim();
+    for(var s in SITES){if(k.indexOf(s)>-1){say(s+' باز شد');setTimeout(function(u){location.href=u}.bind(null,SITES[s]),800);return}}
+    say('نمی‌دانم «'+k+'» کجاست',true);return;
+  }
+  say('متوجه نشدم. مثلاً بگو: زنگ بزن به طاها',true);
+}
+
+/* ---------- کلمهٔ بیدارباش ---------- */
+var WAKE=['جسی','جیسی','جسي','جسه','جسیکا','جسے','jessie','jessy','jesse','jessi','jessica','جسا'];
+function splitWake(t){
+  var n=norm(t);
+  for(var i=0;i<WAKE.length;i++){var k=n.indexOf(WAKE[i]);if(k>-1)return{hit:true,rest:n.slice(k+WAKE[i].length).replace(/^\s*(ببین|لطفا|لطفاً|سلام)?\s*/,'').trim()}}
+  return{hit:false};
+}
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,active=false,awake=false,awakeTimer=null;
+function setOrb(c,label,status){var o=$('orb');o.className=c;o.textContent=label;$('status').textContent=status}
+function sleep(){awake=false;clearTimeout(awakeTimer);if(active)setOrb('live','جسی','منتظرم... بگو «جسی»')}
+function wakeUp(){awake=true;setOrb('hear','می‌شنوم','بگو چه کار کنم...');clearTimeout(awakeTimer);awakeTimer=setTimeout(sleep,9000)}
+function start(){
+  if(!SR){setOrb('wait','ناموجود','این مرورگر تشخیص گفتار ندارد. از کروم اندروید استفاده کن.');return}
+  rec=new SR();rec.lang='fa-IR';rec.continuous=true;rec.interimResults=false;rec.maxAlternatives=3;
+  rec.onresult=function(e){
+    if(speaking)return;
+    var r=e.results[e.results.length-1];if(!r.isFinal)return;
+    var txt=r[0].transcript;
+    if(awake){clearTimeout(awakeTimer);awake=false;run(txt);setTimeout(function(){if(active)sleep()},500);return}
+    var w=splitWake(txt);
+    if(!w.hit&&r.length>1){for(var a=1;a<r.length;a++){w=splitWake(r[a].transcript);if(w.hit)break}}
+    if(!w.hit)return;
+    if(w.rest.length>2){run(w.rest);setTimeout(sleep,300)}
+    else{wakeUp();say('بله؟')}
+  };
+  rec.onerror=function(e){
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){active=false;setOrb('wait','شروع','اجازهٔ میکروفون داده نشد. در تنظیمات مرورگر اجازه بده.')}
+  };
+  rec.onend=function(){if(active){try{rec.start()}catch(e){}}};
+  active=true;
+  try{rec.start();sleep();say('سلام، من جسی هستم. هر وقت خواستی صدام کن.')}catch(e){active=false}
+}
+function stop(){active=false;awake=false;try{rec.stop()}catch(e){}setOrb('wait','شروع','خاموش است. برای فعال شدن دکمه را بزن')}
+$('orb').onclick=function(){if(active){if(awake){sleep()}else stop()}else start()};
+$('orb').addEventListener('dblclick',function(){if(active)wakeUp()});
+
+/* ---------- تایپ و نمونه دستورها ---------- */
+$('typed').onsubmit=function(e){e.preventDefault();var v=$('typedIn').value.trim();if(v){run(v);$('typedIn').value=''}};
+['زنگ بزن به طاها','ساعت چنده','تایمر ۵ دقیقه','سرچ کن هوای تهران','باز کن یوتیوب'].forEach(function(x){
+  var b=document.createElement('button');b.className='chip';b.type='button';b.textContent=x;b.onclick=function(){run(x)};$('chips').appendChild(b);
+});
+
+/* ---------- مخاطبین ---------- */
+function render(){
+  var L=$('list');L.innerHTML='';
+  if(!contacts.length){L.innerHTML='<small>هنوز مخاطبی نیست. یکی اضافه کن.</small>';return}
+  contacts.forEach(function(c,i){
+    var r=document.createElement('div');r.className='row';
+    var s=document.createElement('span');s.textContent=c.name+(c.alias?' · '+c.alias:'');
+    var n=document.createElement('span');n.className='n';n.textContent=c.number;
+    var d=document.createElement('button');d.className='b g';d.type='button';d.textContent='حذف';
+    d.onclick=function(){contacts.splice(i,1);save();render()};
+    r.appendChild(s);r.appendChild(n);r.appendChild(d);L.appendChild(r);
+  });
+}
+$('add').onclick=function(){
+  var name=$('cName').value.trim(),alias=$('cAlias').value.trim(),number=$('cNum').value.trim();
+  if(!(name||alias)||!number){say('اسم و شماره را وارد کن',true);return}
+  contacts.push({name:name||alias,alias:alias,number:number});save();render();
+  $('cName').value=$('cAlias').value=$('cNum').value='';say('مخاطب ذخیره شد');
+};
+$('imp').onclick=async function(){
+  if(!('contacts' in navigator&&'ContactsManager' in window)){say('این مرورگر انتخاب مخاطب را پشتیبانی نمی‌کند. دستی اضافه کن.',true);return}
+  try{
+    var res=await navigator.contacts.select(['name','tel'],{multiple:true});var cnt=0;
+    res.forEach(function(p){
+      var nm=(p.name&&p.name[0])||'',tel=(p.tel&&p.tel[0])||'';if(!nm||!tel)return;
+      var isLat=/^[\x00-\x7F\s]+$/.test(nm);
+      contacts.push({name:isLat?'':nm,alias:isLat?nm:'',number:tel});cnt++;
+    });
+    contacts.forEach(function(c){if(!c.name)c.name=c.alias});
+    save();render();say(cnt+' مخاطب اضافه شد');
+  }catch(e){}
+};
+render();
+if('speechSynthesis' in window)speechSynthesis.getVoices();
+})();
+</script>
+</body>
+</html>
