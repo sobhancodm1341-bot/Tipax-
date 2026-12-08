@@ -16,14 +16,20 @@ jobs:
 
       - name: Find project folder
         run: |
-          if [ -f package.json ]; then
-            echo "APP_DIR=." >> "$GITHUB_ENV"
-          elif [ -f app/package.json ]; then
-            echo "APP_DIR=app" >> "$GITHUB_ENV"
-          else
+          SEARCH=.
+          Z=$(/usr/bin/find . -maxdepth 2 -name "*.zip" -not -path "./.git/*" | head -1)
+          if [ -n "$Z" ]; then
+            echo "Unzipping $Z"
+            7z x "$Z" -o_proj -y > /dev/null
+            SEARCH=_proj
+          fi
+          P=$(/usr/bin/find $SEARCH -name package.json -not -path "*/node_modules/*" | awk '{print length, $0}' | sort -n | head -1 | cut -d' ' -f2-)
+          if [ -z "$P" ]; then
             echo "package.json not found"
+            git ls-files | head -40
             exit 1
           fi
+          echo "APP_DIR=$(dirname "$P")" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@v4
         with:
@@ -51,14 +57,20 @@ jobs:
 
       - name: Find project folder
         run: |
-          if [ -f package.json ]; then
-            echo "APP_DIR=." >> "$GITHUB_ENV"
-          elif [ -f app/package.json ]; then
-            echo "APP_DIR=app" >> "$GITHUB_ENV"
-          else
+          SEARCH=.
+          Z=$(find . -maxdepth 2 -name "*.zip" -not -path "./.git/*" | head -1)
+          if [ -n "$Z" ]; then
+            echo "Unzipping $Z"
+            unzip -o -q "$Z" -d _proj
+            SEARCH=_proj
+          fi
+          P=$(find $SEARCH -name package.json -not -path "*/node_modules/*" | awk '{print length, $0}' | sort -n | head -1 | cut -d' ' -f2-)
+          if [ -z "$P" ]; then
             echo "package.json not found"
+            git ls-files | head -40
             exit 1
           fi
+          echo "APP_DIR=$(dirname "$P")" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@v4
         with:
